@@ -22,6 +22,7 @@ Sistema backend para **gerenciamento de estoque, catálogo de produtos e process
 - [Funcionalidades e Regras de Negócio](#-funcionalidades-e-regras-de-negócio)
 - [Cache com Redis](#-cache-com-redis)
 - [Locks Distribuídos](#-locks-distribuídos)
+- [Rate Limiting](#-rate-limiting)
 - [Tratamento de Erros](#-tratamento-de-erros)
 - [Melhorias Futuras](#-melhorias-futuras)
 
@@ -42,6 +43,7 @@ A aplicação expõe uma API REST para administrar produtos (catálogo e control
 | **Persistência** | PostgreSQL 15 via Hibernate/JPA |
 | **Cache** | Redis 7 + Spring Cache (`@Cacheable` / `@CacheEvict`) |
 | **Concorrência** | Locks distribuídos no Redis (`SET NX PX` + liberação via Lua) |
+| **Proteção** | Rate limiting por cliente no Redis (janela fixa) |
 | **Validação** | `@Valid`, `@NotNull`, `@NotBlank`, `@Positive` |
 | **Containerização** | Docker & Docker Compose |
 | **Testes** | JUnit 5 e Mockito (isolamento completo); contexto com H2 em memória (profile `test`) |
@@ -234,6 +236,29 @@ Para evitar **overselling** (duas requisições comprando a mesma última unidad
 - O token aleatório por aquisição evita que uma instância libere o lock de outra.
 - O TTL funciona como *safety net* caso a aplicação caia antes de liberar.
 
+## 🚦 Rate Limiting
+
+Toda requisição passa pelo `RateLimitFilter` (`OncePerRequestFilter`), que limita o volume por cliente usando um contador atômico no Redis.
+
+| Item | Estratégia |
+| --- | --- |
+| Chave | `rate:limit:{cliente}` |
+| Cliente | `X-Api-Key`, senão 1º IP de `X-Forwarded-For`, senão IP remoto |
+| Janela | Fixa de 60s (configurável) |
+| Limite | 60 requisições por janela (configurável) |
+| Contador | Script Lua `INCR` + `EXPIRE` (atômico) |
+| Resposta | `429 Too Many Requests` + header `Retry-After` |
+| Headers | `X-RateLimit-Limit`, `X-RateLimit-Remaining` |
+| Redis indisponível | *fail-open*: loga aviso e libera a requisição |
+
+Configuração em `application.properties`:
+
+```properties
+app.rate-limit.enabled=true
+app.rate-limit.limit=60
+app.rate-limit.window-seconds=60
+```
+
 ## ⚠️ Tratamento de Erros
 
 As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler` (`@RestControllerAdvice`), que padroniza todas as respostas de erro no formato `StandardError`.
@@ -242,6 +267,7 @@ As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler
 | :---: | --- |
 | `400 Bad Request` | Violações de Bean Validation e regras de negócio |
 | `404 Not Found` | Recurso não encontrado |
+| `429 Too Many Requests` | Limite de requisições excedido (rate limiting) |
 | `500 Internal Server Error` | Erros inesperados |
 
 ---
@@ -253,7 +279,7 @@ As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler
 - ~~Cache de consultas frequentes de produtos.~~ ✅ implementado
 - Cache de pedidos (hoje apenas produtos).
 - ~~Locks distribuídos para baixas de estoque.~~ ✅ implementado na criação de pedidos
-- Rate limiting por cliente via Redis.
+- ~~Rate limiting por cliente via Redis.~~ ✅ implementado
 
 ### 📨 Mensageria
 
