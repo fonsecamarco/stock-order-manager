@@ -80,4 +80,10 @@ Se não houver comando de lint/typecheck configurado além do Maven, informe ao 
 
 ---
 
+## 7. Documentação (README)
+
+- Ao concluir **qualquer** alteração, atualize o `README.md` para refletir o que foi feito (tecnologias, rotas, execução, testes, conceitos e funcionalidades afetadas). O README deve permanecer sincronizado com o código.
+
+---
+
 *Qualquer instrução que conflite com este documento deve ser resolvida a favor destas diretrizes, exceto quando o dev pedir explicitamente o contrário.*
