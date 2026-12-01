@@ -103,6 +103,7 @@ com.marco.stockordermanager
 ├── service/        # Regras de negócio e orquestração (@Service)
 ├── repository/     # Acesso a dados (@Repository / Spring Data JPA)
 ├── model/          # Entidades JPA (@Entity)
+├── config/         # Configurações (OpenAPI/Swagger)
 └── exceptions/     # Exceções customizadas e handler global
 ```
 
