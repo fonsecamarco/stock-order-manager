@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -19,21 +20,26 @@ public class ProdutoService {
 
     private final ProdutoRepository produtoRepository;
 
+    @Transactional(readOnly = true)
     @Cacheable(cacheNames = CacheNames.PRODUTOS, key = "'todos'")
     public List<Produto> listAll() {
         return produtoRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
     @Cacheable(cacheNames = CacheNames.PRODUTOS, key = "#id")
     public Produto findById(Long id) {
-        return findByIdForUpdate(id);
-    }
-
-    public Produto findByIdForUpdate(Long id) {
         return produtoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
+    @Transactional
+    public Produto findByIdForUpdate(Long id) {
+        return produtoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(id));
+    }
+
+    @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto save(ProdutoRequestDTO dto) {
 
@@ -49,6 +55,7 @@ public class ProdutoService {
         return produtoRepository.save(produto);
     }
 
+    @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto update(Long id, ProdutoRequestDTO dto) {
         Produto produtoExistente = findById(id);
@@ -63,12 +70,14 @@ public class ProdutoService {
         return produtoRepository.save(produtoExistente);
     }
 
+    @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public void delete(Long id) {
         Produto produto = findById(id);
         produtoRepository.delete(produto);
     }
 
+    @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto darBaixaEstoque(Long id, Integer quantidade) {
         Produto produto = findById(id);
@@ -78,9 +87,10 @@ public class ProdutoService {
         }
 
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() - quantidade);
-        return  produtoRepository.save(produto);
+        return produtoRepository.save(produto);
     }
 
+    @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto reporEstoque(Long id, Integer quantidade) {
         Produto produto = findById(id);
@@ -91,6 +101,5 @@ public class ProdutoService {
 
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
         return produtoRepository.save(produto);
-
     }
 }

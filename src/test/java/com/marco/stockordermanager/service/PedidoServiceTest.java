@@ -10,7 +10,6 @@ import com.marco.stockordermanager.model.Pedido;
 import com.marco.stockordermanager.model.Produto;
 import com.marco.stockordermanager.model.StatusPedido;
 import com.marco.stockordermanager.repository.PedidoRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,11 +21,9 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,19 +35,8 @@ class PedidoServiceTest {
     @Mock
     private ProdutoService produtoService;
 
-    @Mock
-    private RedisLockService redisLockService;
-
     @InjectMocks
     private PedidoService pedidoService;
-
-    @BeforeEach
-    void configurarLock() {
-        lenient().when(redisLockService.executarComLocks(anyList(), any())).thenAnswer(invocation -> {
-            Supplier<?> acao = invocation.getArgument(1);
-            return acao.get();
-        });
-    }
 
     @Test
     @DisplayName("Deve criar um pedido com sucesso e abaixar o estoque do produto")
@@ -154,6 +140,7 @@ class PedidoServiceTest {
         pedido.setItens(new ArrayList<>(List.of(item)));
 
         when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
+        when(produtoService.findByIdForUpdate(produto.getId())).thenReturn(produto);
 
         pedidoService.cancelarPedido(pedidoId);
 

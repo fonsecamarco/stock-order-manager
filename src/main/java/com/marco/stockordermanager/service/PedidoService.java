@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -28,33 +28,21 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final ProdutoService produtoService;
-    private final RedisLockService redisLockService;
 
     @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public PedidoResponseDTO criarPedido(PedidoRequestDTO dto) {
-        List<String> chaves = dto.itens().stream()
-                .map(ItemPedidoRequestDTO::produtoId)
-                .map(RedisLockService::chaveProduto)
-                .distinct()
-                .sorted()
-                .toList();
-
-        return redisLockService.executarComLocks(chaves, () -> criarPedidoEmTransacao(dto));
-    }
-
-    private PedidoResponseDTO criarPedidoEmTransacao(PedidoRequestDTO dto) {
         Pedido pedido = new Pedido();
         pedido.setDataCriacao(LocalDateTime.now());
         pedido.setStatus(StatusPedido.CRIADO);
 
-        if (pedido.getItens() == null) {
-            pedido.setItens(new ArrayList<>());
-        }
-
         BigDecimal valorTotal = BigDecimal.ZERO;
 
-        for (ItemPedidoRequestDTO itemDTO : dto.itens()) {
+        List<ItemPedidoRequestDTO> itensOrdenados = dto.itens().stream()
+                .sorted(Comparator.comparing(ItemPedidoRequestDTO::produtoId))
+                .toList();
+
+        for (ItemPedidoRequestDTO itemDTO : itensOrdenados) {
             Produto produto = produtoService.findByIdForUpdate(itemDTO.produtoId());
 
             if (produto.getQuantidadeEstoque() < itemDTO.quantidade()) {
@@ -80,6 +68,7 @@ public class PedidoService {
         return converterParaDTO(pedidoSalvo);
     }
 
+    @Transactional(readOnly = true)
     public List<PedidoResponseDTO> buscarTodos() {
         return pedidoRepository.findAll()
                 .stream()
@@ -87,14 +76,15 @@ public class PedidoService {
                 .toList();
     }
 
-    public Pedido buscarPorId(Long id) {
-        return pedidoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
-    }
-
+    @Transactional(readOnly = true)
     public PedidoResponseDTO buscarPorIdDTO(Long id) {
         Pedido pedido = buscarPorId(id);
         return converterParaDTO(pedido);
+    }
+
+    public Pedido buscarPorId(Long id) {
+        return pedidoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
     @Transactional
@@ -106,8 +96,12 @@ public class PedidoService {
             throw new RegraDeNegocioException("Este pedido já está cancelado.");
         }
 
-        for (ItemPedido item : pedido.getItens()) {
-            Produto produto = item.getProduto();
+        List<ItemPedido> itens = pedido.getItens().stream()
+                .sorted(Comparator.comparing((ItemPedido item) -> item.getProduto().getId()))
+                .toList();
+
+        for (ItemPedido item : itens) {
+            Produto produto = produtoService.findByIdForUpdate(item.getProduto().getId());
             produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + item.getQuantidade());
         }
 
