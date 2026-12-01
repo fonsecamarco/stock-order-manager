@@ -1,6 +1,7 @@
 package com.marco.stockordermanager.service;
 
 import com.marco.stockordermanager.dto.ProdutoRequestDTO;
+import com.marco.stockordermanager.exceptions.RegraDeNegocioException;
 import com.marco.stockordermanager.exceptions.ResourceNotFoundException;
 import com.marco.stockordermanager.model.Produto;
 import com.marco.stockordermanager.repository.ProdutoRepository;
@@ -73,5 +74,34 @@ class ProdutoServiceTest {
         assertNotNull(resultado.getId());
         assertEquals("Mouse Gamer", resultado.getNome());
         verify(repository, times(1)).save(any(Produto.class));
+    }
+
+    @Test
+    @DisplayName("Deve dar baixa no estoque do produto com sucesso")
+    void darBaixaEstoqueComSucesso() {
+        Long id = 1L;
+        Produto produto = new Produto();
+        produto.setId(id);
+        produto.setQuantidadeEstoque(10);
+
+        when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(produto));
+        when(repository.save(any(Produto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Produto resultado = service.darBaixaEstoque(id, 3);
+
+        assertEquals(7, resultado.getQuantidadeEstoque());
+        assertEquals(7, produto.getQuantidadeEstoque());
+        verify(repository, times(1)).save(produto);
+    }
+
+    @Test
+    @DisplayName("Deve lançar RegraDeNegocioException quando a quantidade da baixa não for positiva")
+    void darBaixaEstoqueComQuantidadeInvalida() {
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () -> {
+            service.darBaixaEstoque(1L, -5);
+        });
+
+        assertEquals("A quantidade para baixa deve ser maior que zero.", exception.getMessage());
+        verify(repository, never()).findByIdForUpdate(any());
     }
 }

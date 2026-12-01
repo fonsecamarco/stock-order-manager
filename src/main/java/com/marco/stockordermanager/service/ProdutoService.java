@@ -58,7 +58,7 @@ public class ProdutoService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto update(Long id, ProdutoRequestDTO dto) {
-        Produto produtoExistente = findById(id);
+        Produto produtoExistente = findByIdForUpdate(id);
 
         if (produtoRepository.existsByNomeAndIdNot(dto.nome(), id)) {
             throw new RegraDeNegocioException("Já existe outro produto cadastrado com esse nome.");
@@ -80,7 +80,9 @@ public class ProdutoService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto darBaixaEstoque(Long id, Integer quantidade) {
-        Produto produto = findById(id);
+        validarQuantidade(quantidade, "baixa");
+
+        Produto produto = findByIdForUpdate(id);
 
         if (produto.getQuantidadeEstoque() < quantidade) {
             throw new RegraDeNegocioException("Estoque insuficiente.");
@@ -93,13 +95,18 @@ public class ProdutoService {
     @Transactional
     @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto reporEstoque(Long id, Integer quantidade) {
-        Produto produto = findById(id);
+        validarQuantidade(quantidade, "reposição");
 
-        if (quantidade <= 0) {
-            throw new RegraDeNegocioException("A quantidade para reposição deve ser maior que zero.");
-        }
-
+        Produto produto = findByIdForUpdate(id);
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
+
         return produtoRepository.save(produto);
+    }
+
+    private void validarQuantidade(Integer quantidade, String operacao) {
+        if (quantidade == null || quantidade <= 0) {
+            throw new RegraDeNegocioException(
+                    "A quantidade para " + operacao + " deve ser maior que zero.");
+        }
     }
 }
