@@ -10,8 +10,9 @@ public record ProdutoResponseDTO(
         BigDecimal preco,
         Integer quantidadeEstoque
 ) {
-    public ProdutoResponseDTO(Produto produto) {
-        this(
+
+    public static ProdutoResponseDTO fromEntity(Produto produto) {
+        return new ProdutoResponseDTO(
                 produto.getId(),
                 produto.getNome(),
                 produto.getPreco(),

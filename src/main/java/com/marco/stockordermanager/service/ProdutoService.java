@@ -1,6 +1,7 @@
 package com.marco.stockordermanager.service;
 
 import com.marco.stockordermanager.dto.ProdutoRequestDTO;
+import com.marco.stockordermanager.dto.ProdutoResponseDTO;
 import com.marco.stockordermanager.exceptions.RegraDeNegocioException;
 import com.marco.stockordermanager.exceptions.ResourceNotFoundException;
 import com.marco.stockordermanager.model.Produto;
@@ -18,14 +19,16 @@ public class ProdutoService {
     private final ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
-    public List<Produto> listAll() {
-        return produtoRepository.findAll();
+    public List<ProdutoResponseDTO> listAll() {
+        return produtoRepository.findAll()
+                .stream()
+                .map(ProdutoResponseDTO::fromEntity)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Produto findById(Long id) {
-        return produtoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+    public ProdutoResponseDTO findById(Long id) {
+        return ProdutoResponseDTO.fromEntity(buscarEntidade(id));
     }
 
     @Transactional
@@ -35,7 +38,7 @@ public class ProdutoService {
     }
 
     @Transactional
-    public Produto save(ProdutoRequestDTO dto) {
+    public ProdutoResponseDTO save(ProdutoRequestDTO dto) {
 
         if (produtoRepository.existsByNome(dto.nome())) {
             throw new RegraDeNegocioException("Já existe um produto cadastrado com esse nome.");
@@ -46,31 +49,31 @@ public class ProdutoService {
         produto.setPreco(dto.preco());
         produto.setQuantidadeEstoque(dto.quantidadeEstoque());
 
-        return produtoRepository.save(produto);
+        return ProdutoResponseDTO.fromEntity(produtoRepository.save(produto));
     }
 
     @Transactional
-    public Produto update(Long id, ProdutoRequestDTO dto) {
-        Produto produtoExistente = findByIdForUpdate(id);
+    public ProdutoResponseDTO update(Long id, ProdutoRequestDTO dto) {
+        Produto produto = findByIdForUpdate(id);
 
         if (produtoRepository.existsByNomeAndIdNot(dto.nome(), id)) {
             throw new RegraDeNegocioException("Já existe outro produto cadastrado com esse nome.");
         }
-        produtoExistente.setNome(dto.nome());
-        produtoExistente.setPreco(dto.preco());
-        produtoExistente.setQuantidadeEstoque(dto.quantidadeEstoque());
 
-        return produtoRepository.save(produtoExistente);
+        produto.setNome(dto.nome());
+        produto.setPreco(dto.preco());
+        produto.setQuantidadeEstoque(dto.quantidadeEstoque());
+
+        return ProdutoResponseDTO.fromEntity(produtoRepository.save(produto));
     }
 
     @Transactional
     public void delete(Long id) {
-        Produto produto = findById(id);
-        produtoRepository.delete(produto);
+        produtoRepository.delete(buscarEntidade(id));
     }
 
     @Transactional
-    public Produto darBaixaEstoque(Long id, Integer quantidade) {
+    public ProdutoResponseDTO darBaixaEstoque(Long id, Integer quantidade) {
         validarQuantidade(quantidade, "baixa");
 
         Produto produto = findByIdForUpdate(id);
@@ -80,17 +83,22 @@ public class ProdutoService {
         }
 
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() - quantidade);
-        return produtoRepository.save(produto);
+        return ProdutoResponseDTO.fromEntity(produtoRepository.save(produto));
     }
 
     @Transactional
-    public Produto reporEstoque(Long id, Integer quantidade) {
+    public ProdutoResponseDTO reporEstoque(Long id, Integer quantidade) {
         validarQuantidade(quantidade, "reposição");
 
         Produto produto = findByIdForUpdate(id);
         produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
 
-        return produtoRepository.save(produto);
+        return ProdutoResponseDTO.fromEntity(produtoRepository.save(produto));
+    }
+
+    private Produto buscarEntidade(Long id) {
+        return produtoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(id));
     }
 
     private void validarQuantidade(Integer quantidade, String operacao) {

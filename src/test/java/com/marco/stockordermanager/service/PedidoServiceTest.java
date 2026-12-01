@@ -101,10 +101,11 @@ class PedidoServiceTest {
 
         when(pedidoRepository.findById(id)).thenReturn(Optional.of(pedido));
 
-        Pedido resultado = pedidoService.buscarPorId(id);
+        PedidoResponseDTO resultado = pedidoService.buscarPorId(id);
 
         assertNotNull(resultado);
-        assertEquals(id, resultado.getId());
+        assertEquals(id, resultado.id());
+        assertEquals("CRIADO", resultado.status());
         verify(pedidoRepository, times(1)).findById(id);
     }
 

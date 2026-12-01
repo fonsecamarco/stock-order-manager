@@ -1,7 +1,6 @@
 package com.marco.stockordermanager.service;
 
 import com.marco.stockordermanager.dto.ItemPedidoRequestDTO;
-import com.marco.stockordermanager.dto.ItemPedidoResponseDTO;
 import com.marco.stockordermanager.dto.PedidoRequestDTO;
 import com.marco.stockordermanager.dto.PedidoResponseDTO;
 import com.marco.stockordermanager.exceptions.RegraDeNegocioException;
@@ -61,32 +60,25 @@ public class PedidoService {
         }
 
         pedido.setValorTotal(valorTotal);
-        Pedido pedidoSalvo = pedidoRepository.save(pedido);
-        return converterParaDTO(pedidoSalvo);
+        return PedidoResponseDTO.fromEntity(pedidoRepository.save(pedido));
     }
 
     @Transactional(readOnly = true)
     public List<PedidoResponseDTO> buscarTodos() {
         return pedidoRepository.findAll()
                 .stream()
-                .map(this::converterParaDTO)
+                .map(PedidoResponseDTO::fromEntity)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public PedidoResponseDTO buscarPorIdDTO(Long id) {
-        Pedido pedido = buscarPorId(id);
-        return converterParaDTO(pedido);
-    }
-
-    public Pedido buscarPorId(Long id) {
-        return pedidoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(id));
+    public PedidoResponseDTO buscarPorId(Long id) {
+        return PedidoResponseDTO.fromEntity(buscarEntidade(id));
     }
 
     @Transactional
     public void cancelarPedido(Long id) {
-        Pedido pedido = buscarPorId(id);
+        Pedido pedido = buscarEntidade(id);
 
         if (pedido.getStatus() == StatusPedido.CANCELADO) {
             throw new RegraDeNegocioException("Este pedido já está cancelado.");
@@ -105,23 +97,8 @@ public class PedidoService {
         pedidoRepository.save(pedido);
     }
 
-    private PedidoResponseDTO converterParaDTO(Pedido pedido) {
-        List<ItemPedidoResponseDTO> itensDTO = pedido.getItens().stream()
-                .map(item -> new ItemPedidoResponseDTO(
-                        item.getId(),
-                        item.getProduto().getId(),
-                        item.getProduto().getNome(),
-                        item.getQuantidade(),
-                        item.getPrecoUnitario()
-                ))
-                .toList();
-
-        return new PedidoResponseDTO(
-                pedido.getId(),
-                pedido.getDataCriacao(),
-                pedido.getValorTotal(),
-                pedido.getStatus().name(),
-                itensDTO
-        );
+    private Pedido buscarEntidade(Long id) {
+        return pedidoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(id));
     }
 }

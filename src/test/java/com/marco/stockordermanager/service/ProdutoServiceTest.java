@@ -1,6 +1,7 @@
 package com.marco.stockordermanager.service;
 
 import com.marco.stockordermanager.dto.ProdutoRequestDTO;
+import com.marco.stockordermanager.dto.ProdutoResponseDTO;
 import com.marco.stockordermanager.exceptions.RegraDeNegocioException;
 import com.marco.stockordermanager.exceptions.ResourceNotFoundException;
 import com.marco.stockordermanager.model.Produto;
@@ -40,7 +41,7 @@ class ProdutoServiceTest {
         var resultado = service.findById(idExistente);
 
         assertNotNull(resultado);
-        assertEquals("Teclado Mecânico", resultado.getNome());
+        assertEquals("Teclado Mecânico", resultado.nome());
         verify(repository, times(1)).findById(idExistente);
     }
 
@@ -71,8 +72,8 @@ class ProdutoServiceTest {
         var resultado = service.save(dto);
 
         assertNotNull(resultado);
-        assertNotNull(resultado.getId());
-        assertEquals("Mouse Gamer", resultado.getNome());
+        assertNotNull(resultado.id());
+        assertEquals("Mouse Gamer", resultado.nome());
         verify(repository, times(1)).save(any(Produto.class));
     }
 
@@ -87,9 +88,9 @@ class ProdutoServiceTest {
         when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(produto));
         when(repository.save(any(Produto.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Produto resultado = service.darBaixaEstoque(id, 3);
+        ProdutoResponseDTO resultado = service.darBaixaEstoque(id, 3);
 
-        assertEquals(7, resultado.getQuantidadeEstoque());
+        assertEquals(7, resultado.quantidadeEstoque());
         assertEquals(7, produto.getQuantidadeEstoque());
         verify(repository, times(1)).save(produto);
     }
