@@ -17,6 +17,7 @@ Sistema backend para **gerenciamento de estoque, catálogo de produtos e process
 - [Estrutura de Pacotes](#-estrutura-de-pacotes)
 - [Como Executar](#-como-executar)
 - [Testes](#-testes)
+- [Documentação Interativa (Swagger)](#-documentação-interativa-swagger)
 - [Documentação das Rotas REST](#-documentação-das-rotas-rest)
 - [Funcionalidades e Regras de Negócio](#-funcionalidades-e-regras-de-negócio)
 - [Concorrência e Integridade de Estoque](#-concorrência-e-integridade-de-estoque)
@@ -38,6 +39,7 @@ A aplicação expõe uma API REST para administrar produtos (catálogo e control
 | **Linguagem** | Java 21 (Records para DTOs, Streams API) |
 | **Framework** | Spring Boot (Spring Web, Spring Data JPA, Bean Validation) |
 | **Persistência** | PostgreSQL 15 via Hibernate/JPA |
+| **Documentação** | springdoc-openapi (Swagger UI / OpenAPI 3) |
 | **Concorrência** | Lock pessimista do JPA (`@Lock(PESSIMISTIC_WRITE)` / `SELECT ... FOR UPDATE`) |
 | **Validação** | `@Valid`, `@NotNull`, `@NotBlank`, `@Positive`, `@Min` |
 | **Containerização** | Docker & Docker Compose |
@@ -137,6 +139,8 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
    docker compose down
    ```
 
+> As credenciais do banco podem ser sobrescritas por variáveis de ambiente: `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
+
 ---
 
 ## 🧪 Testes
@@ -148,6 +152,17 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 - **Testes unitários:** `ProdutoServiceTest` e `PedidoServiceTest` usam JUnit 5 + Mockito, sem dependência de banco.
 - **Teste de contexto:** `StockOrderManagerApplicationTests` sobe o contexto com o profile `test` e **H2 em memória** (`src/test/resources/application-test.properties`), dispensando Docker e PostgreSQL.
 - O profile `test` sobrescreve apenas o datasource; a configuração de produção continua no `application.properties`.
+
+---
+
+## 📘 Documentação Interativa (Swagger)
+
+Com a aplicação em execução, a documentação da API fica disponível em:
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html
+- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
+
+O springdoc gera a documentação automaticamente a partir dos controllers e DTOs.
 
 ---
 
