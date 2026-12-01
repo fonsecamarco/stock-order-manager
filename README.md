@@ -3,9 +3,8 @@
 Sistema backend para **gerenciamento de estoque, catálogo de produtos e processamento de pedidos**, desenvolvido com uma arquitetura em camadas, seguindo boas práticas corporativas de desenvolvimento em **Spring Boot**.
 
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
 
 ---
@@ -20,9 +19,7 @@ Sistema backend para **gerenciamento de estoque, catálogo de produtos e process
 - [Testes](#-testes)
 - [Documentação das Rotas REST](#-documentação-das-rotas-rest)
 - [Funcionalidades e Regras de Negócio](#-funcionalidades-e-regras-de-negócio)
-- [Cache com Redis](#-cache-com-redis)
-- [Locks Distribuídos](#-locks-distribuídos)
-- [Rate Limiting](#-rate-limiting)
+- [Concorrência e Integridade de Estoque](#-concorrência-e-integridade-de-estoque)
 - [Tratamento de Erros](#-tratamento-de-erros)
 - [Melhorias Futuras](#-melhorias-futuras)
 
@@ -41,13 +38,11 @@ A aplicação expõe uma API REST para administrar produtos (catálogo e control
 | **Linguagem** | Java 21 (Records para DTOs, Streams API) |
 | **Framework** | Spring Boot (Spring Web, Spring Data JPA, Bean Validation) |
 | **Persistência** | PostgreSQL 15 via Hibernate/JPA |
-| **Cache** | Redis 7 + Spring Cache (`@Cacheable` / `@CacheEvict`) |
-| **Concorrência** | Locks distribuídos no Redis (`SET NX PX` + liberação via Lua) |
-| **Proteção** | Rate limiting por cliente no Redis (janela fixa) |
-| **Validação** | `@Valid`, `@NotNull`, `@NotBlank`, `@Positive` |
+| **Concorrência** | Lock pessimista do JPA (`@Lock(PESSIMISTIC_WRITE)` / `SELECT ... FOR UPDATE`) |
+| **Validação** | `@Valid`, `@NotNull`, `@NotBlank`, `@Positive`, `@Min` |
 | **Containerização** | Docker & Docker Compose |
 | **Testes** | JUnit 5 e Mockito (isolamento completo); contexto com H2 em memória (profile `test`) |
-| **Integridade de Dados** | `@Transactional`, histórico de preço unitário, sincronização automática de estoque |
+| **Integridade de Dados** | `@Transactional`, enum de status, `unique` no nome do produto, histórico de preço unitário |
 | **Tratamento de Exceções** | `@RestControllerAdvice` com respostas padronizadas (`StandardError`) |
 
 ---
@@ -67,7 +62,7 @@ flowchart TD
     end
 
     subgraph Application["Camada de Aplicação"]
-        DTO[Dtos<br/>Request / Response]
+        DTO[DTOs<br/>Request / Response]
         SVC[Service<br/>ProdutoService / PedidoService]
         VAL[Bean Validation]
     end
@@ -122,7 +117,7 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 
 ### Passos
 
-1. Suba os containers (PostgreSQL + Redis) na raiz do projeto:
+1. Suba o container do PostgreSQL na raiz do projeto:
 
    ```bash
    docker compose up -d
@@ -134,7 +129,7 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
    ./mvnw spring-boot:run
    ```
 
-   A aplicação se conectará automaticamente no PostgreSQL (`5432`) e no Redis (`6379`), criando a estrutura de tabelas via Hibernate JPA.
+   A aplicação se conectará automaticamente ao PostgreSQL (`5432`) e criará a estrutura de tabelas via Hibernate JPA.
 
 3. Para encerrar mantendo a persistência dos dados:
 
@@ -151,7 +146,7 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 ```
 
 - **Testes unitários:** `ProdutoServiceTest` e `PedidoServiceTest` usam JUnit 5 + Mockito, sem dependência de banco.
-- **Teste de contexto:** `StockOrderManagerApplicationTests` sobe o contexto com o profile `test` e **H2 em memória** (`src/test/resources/application-test.properties`), dispensando Docker/PostgreSQL/Redis.
+- **Teste de contexto:** `StockOrderManagerApplicationTests` sobe o contexto com o profile `test` e **H2 em memória** (`src/test/resources/application-test.properties`), dispensando Docker e PostgreSQL.
 - O profile `test` sobrescreve apenas o datasource; a configuração de produção continua no `application.properties`.
 
 ---
@@ -187,77 +182,36 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 
 - [x] **Listagem de Produtos** — retorna todo o catálogo cadastrado.
 - [x] **Busca por ID** — retorna dados detalhados ou `404 Not Found`.
-- [x] **Cadastro de Produto** — valida campos obrigatórios e impede nomes duplicados (`400 Bad Request`).
+- [x] **Cadastro de Produto** — valida campos obrigatórios e impede nomes duplicados (`400 Bad Request`; `409 Conflict` em corrida).
 - [x] **Edição de Produto** — garante que o novo nome não pertença a outro produto.
 - [x] **Remoção de Produto** — exclui o produto do banco.
-- [x] **Baixa Manual de Estoque** — subtrai quantidade do saldo com validação de limite.
-- [x] **Reposição de Estoque** — adiciona quantidade com validação de valor maior que zero (`400 Bad Request`).
+- [x] **Baixa Manual de Estoque** — subtrai quantidade do saldo, exigindo valor maior que zero e validando o limite.
+- [x] **Reposição de Estoque** — adiciona quantidade, exigindo valor maior que zero (`400 Bad Request`).
 
 ### 🛒 Módulo de Pedidos
 
-- [x] **Criação de Pedido** — valida o saldo em estoque de cada item, deduz do estoque sob **lock distribuído** (evita venda concorrente do mesmo item), grava o preço unitário do momento e calcula o valor total.
+- [x] **Criação de Pedido** — valida o saldo em estoque de cada item, deduz do estoque sob **lock pessimista do banco** (evita venda concorrente do mesmo item), grava o preço unitário do momento e calcula o valor total.
 - [x] **Listagem e Consulta por ID** — retorna o histórico de pedidos e seus itens associados.
 - [x] **Cancelamento de Pedido** — atualiza o status para `CANCELADO`, devolve os itens ao estoque e impede cancelamentos duplicados.
 
 ---
 
-## ⚡ Cache com Redis
+## 🔒 Concorrência e Integridade de Estoque
 
-As leituras do catálogo de produtos são cacheadas no Redis via Spring Cache, reduzindo consultas ao banco em endpoints de alta frequência.
-
-| Item | Estratégia |
-| --- | --- |
-| Cache | `produtos` |
-| Chaves | `todos` (listagem), `{id}` (busca por ID) |
-| TTL | 10 minutos |
-| Serialização | JSON (`GenericJackson2JsonRedisSerializer`) |
-| Invalidação | `@CacheEvict(allEntries = true)` em toda escrita |
-
-- **Leitura:** `@Cacheable` em `ProdutoService.listAll()` e `ProdutoService.findById()`.
-- **Invalidação:** `save`, `update`, `delete`, `darBaixaEstoque`, `reporEstoque`, `criarPedido` e `cancelarPedido` limpam o cache para evitar dados estale.
-- **Consistência JPA:** o fluxo de pedidos lê o produto pelo método `findByIdForUpdate()` (sem cache), garantindo que o estoque seja alterado sobre uma entidade gerenciada pela transação.
-
-Se o Redis não estiver disponível, a aplicação inicia normalmente; o erro só ocorre ao acessar um endpoint cacheado.
-
-## 🔒 Locks Distribuídos
-
-Para evitar **overselling** (duas requisições comprando a mesma última unidade em instâncias diferentes), a criação de pedido adquire um lock por produto no Redis antes de ler/baixar o estoque.
+Para evitar **overselling** (duas requisições comprando a mesma última unidade), a criação e o cancelamento de pedidos leem o produto com **lock pessimista** no banco antes de alterar o estoque.
 
 | Item | Estratégia |
 | --- | --- |
-| Chave | `lock:produto:{id}` |
-| Aquisição | `SET chave token NX PX 10000` (`setIfAbsent` com TTL) |
-| Espera | Até 3s, tentando a cada 50ms; falha com `400 Bad Request` |
-| Liberação | Script Lua condicional (`GET` + `DEL`) só remove se o token for dono |
-| Ordem | Chaves ordenadas antes de adquirir (evita deadlock entre pedidos com vários itens) |
-| Ciclo de vida | Liberado **após o commit/rollback** via `TransactionSynchronization` |
+| Anotação | `@Lock(LockModeType.PESSIMISTIC_WRITE)` em `ProdutoRepository.findByIdForUpdate` |
+| SQL gerado | `SELECT ... FOR UPDATE` (trava a linha até o fim da transação) |
+| Ordem de aquisição | Itens ordenados por `produtoId` antes de travar (evita deadlock entre pedidos) |
+| Escopo | Dentro do `@Transactional` do serviço; a trava é liberada no commit/rollback |
+| Escritas de estoque | `darBaixaEstoque`, `reporEstoque` e `update` também usam a leitura travada |
 
-- Implementação em `RedisLockService` (`executarComLocks`), usada em `PedidoService.criarPedido`.
-- O token aleatório por aquisição evita que uma instância libere o lock de outra.
-- O TTL funciona como *safety net* caso a aplicação caia antes de liberar.
+- `ProdutoService.findByIdForUpdate` é o único caminho que adquire a trava; leituras comuns usam `findById` (sem lock).
+- Concorrência controlada pelo próprio banco, sem infraestrutura extra — suficiente para uma única instância de banco.
 
-## 🚦 Rate Limiting
-
-Toda requisição passa pelo `RateLimitFilter` (`OncePerRequestFilter`), que limita o volume por cliente usando um contador atômico no Redis.
-
-| Item | Estratégia |
-| --- | --- |
-| Chave | `rate:limit:{cliente}` |
-| Cliente | `X-Api-Key`, senão 1º IP de `X-Forwarded-For`, senão IP remoto |
-| Janela | Fixa de 60s (configurável) |
-| Limite | 60 requisições por janela (configurável) |
-| Contador | Script Lua `INCR` + `EXPIRE` (atômico) |
-| Resposta | `429 Too Many Requests` + header `Retry-After` |
-| Headers | `X-RateLimit-Limit`, `X-RateLimit-Remaining` |
-| Redis indisponível | *fail-open*: loga aviso e libera a requisição |
-
-Configuração em `application.properties`:
-
-```properties
-app.rate-limit.enabled=true
-app.rate-limit.limit=60
-app.rate-limit.window-seconds=60
-```
+---
 
 ## ⚠️ Tratamento de Erros
 
@@ -268,25 +222,22 @@ As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler
 | `400 Bad Request` | Violações de Bean Validation, regras de negócio e corpo JSON ausente/malformado |
 | `404 Not Found` | Recurso ou rota inexistente |
 | `409 Conflict` | Violação de integridade do banco (ex.: nome de produto duplicado) |
-| `429 Too Many Requests` | Limite de requisições excedido (rate limiting) |
 | `500 Internal Server Error` | Erros inesperados |
 
 ---
 
 ## 🔮 Melhorias Futuras
 
-### ⚡ Resiliência (Redis)
-
-- ~~Cache de consultas frequentes de produtos.~~ ✅ implementado
-- Cache de pedidos (hoje apenas produtos).
-- ~~Locks distribuídos para baixas de estoque.~~ ✅ implementado na criação de pedidos
-- ~~Rate limiting por cliente via Redis.~~ ✅ implementado
-
 ### 📨 Mensageria
 
 - Publicação de eventos de domínio (ex.: `PedidoCriado`, `PedidoCancelado`) em um broker.
 - Processamento assíncrono de notificações e integração com outros sistemas.
 - Dead Letter Queue (DLQ) para reprocessamento e auditoria de falhas.
+
+### 📈 Escala e consulta
+
+- Paginação e filtros nas listagens de produtos e pedidos.
+- Migrations versionadas (Flyway/Liquibase) no lugar do `ddl-auto`.
 
 ---
 

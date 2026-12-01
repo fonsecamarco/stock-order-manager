@@ -1,14 +1,11 @@
 package com.marco.stockordermanager.service;
 
-import com.marco.stockordermanager.config.CacheNames;
 import com.marco.stockordermanager.dto.ProdutoRequestDTO;
 import com.marco.stockordermanager.exceptions.RegraDeNegocioException;
 import com.marco.stockordermanager.exceptions.ResourceNotFoundException;
 import com.marco.stockordermanager.model.Produto;
 import com.marco.stockordermanager.repository.ProdutoRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,13 +18,11 @@ public class ProdutoService {
     private final ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = CacheNames.PRODUTOS, key = "'todos'")
     public List<Produto> listAll() {
         return produtoRepository.findAll();
     }
 
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = CacheNames.PRODUTOS, key = "#id")
     public Produto findById(Long id) {
         return produtoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(id));
@@ -40,7 +35,6 @@ public class ProdutoService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto save(ProdutoRequestDTO dto) {
 
         if (produtoRepository.existsByNome(dto.nome())) {
@@ -56,7 +50,6 @@ public class ProdutoService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto update(Long id, ProdutoRequestDTO dto) {
         Produto produtoExistente = findByIdForUpdate(id);
 
@@ -71,14 +64,12 @@ public class ProdutoService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public void delete(Long id) {
         Produto produto = findById(id);
         produtoRepository.delete(produto);
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto darBaixaEstoque(Long id, Integer quantidade) {
         validarQuantidade(quantidade, "baixa");
 
@@ -93,7 +84,6 @@ public class ProdutoService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheNames.PRODUTOS, allEntries = true)
     public Produto reporEstoque(Long id, Integer quantidade) {
         validarQuantidade(quantidade, "reposição");
 
