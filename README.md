@@ -22,7 +22,6 @@ Sistema backend para **gerenciamento de estoque, catálogo de produtos e process
 - [Funcionalidades e Regras de Negócio](#-funcionalidades-e-regras-de-negócio)
 - [Concorrência e Integridade de Estoque](#-concorrência-e-integridade-de-estoque)
 - [Tratamento de Erros](#-tratamento-de-erros)
-- [Melhorias Futuras](#-melhorias-futuras)
 
 ---
 
@@ -240,21 +239,6 @@ As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler
 | `404 Not Found` | Recurso ou rota inexistente |
 | `409 Conflict` | Violação de integridade do banco (ex.: nome de produto duplicado) |
 | `500 Internal Server Error` | Erros inesperados |
-
----
-
-## 🔮 Melhorias Futuras
-
-### 📨 Mensageria
-
-- Publicação de eventos de domínio (ex.: `PedidoCriado`, `PedidoCancelado`) em um broker.
-- Processamento assíncrono de notificações e integração com outros sistemas.
-- Dead Letter Queue (DLQ) para reprocessamento e auditoria de falhas.
-
-### 📈 Escala e consulta
-
-- Paginação e filtros nas listagens de produtos e pedidos.
-- Migrations versionadas (Flyway/Liquibase) no lugar do `ddl-auto`.
 
 ---
 
