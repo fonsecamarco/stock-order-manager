@@ -150,6 +150,7 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 ```
 
 - **Testes unitários:** `ProdutoServiceTest` e `PedidoServiceTest` usam JUnit 5 + Mockito, sem dependência de banco.
+- **Teste de integração:** `PedidoFlowIntegrationTest` sobe a aplicação com `MockMvc` + H2 e cobre o fluxo pedido→estoque→cancelamento, as validações (`400`/`404`), nome duplicado e o endpoint OpenAPI.
 - **Teste de contexto:** `StockOrderManagerApplicationTests` sobe o contexto com o profile `test` e **H2 em memória** (`src/test/resources/application-test.properties`), dispensando Docker e PostgreSQL.
 - O profile `test` sobrescreve apenas o datasource; a configuração de produção continua no `application.properties`.
 
