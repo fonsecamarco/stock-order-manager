@@ -8,6 +8,7 @@ import com.marco.stockordermanager.exceptions.ResourceNotFoundException;
 import com.marco.stockordermanager.model.ItemPedido;
 import com.marco.stockordermanager.model.Pedido;
 import com.marco.stockordermanager.model.Produto;
+import com.marco.stockordermanager.model.StatusPedido;
 import com.marco.stockordermanager.repository.PedidoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -110,7 +111,7 @@ class PedidoServiceTest {
         Long id = 1L;
         Pedido pedido = new Pedido();
         pedido.setId(id);
-        pedido.setStatus("CRIADO");
+        pedido.setStatus(StatusPedido.CRIADO);
 
         when(pedidoRepository.findById(id)).thenReturn(Optional.of(pedido));
 
@@ -149,14 +150,14 @@ class PedidoServiceTest {
 
         Pedido pedido = new Pedido();
         pedido.setId(pedidoId);
-        pedido.setStatus("CRIADO");
+        pedido.setStatus(StatusPedido.CRIADO);
         pedido.setItens(new ArrayList<>(List.of(item)));
 
         when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
 
         pedidoService.cancelarPedido(pedidoId);
 
-        assertEquals("CANCELADO", pedido.getStatus());
+        assertEquals(StatusPedido.CANCELADO, pedido.getStatus());
         assertEquals(8, produto.getQuantidadeEstoque()); // Devolveu 3 itens ao estoque (5 + 3 = 8)
         verify(pedidoRepository, times(1)).save(pedido);
     }
@@ -168,7 +169,7 @@ class PedidoServiceTest {
         Long pedidoId = 1L;
         Pedido pedido = new Pedido();
         pedido.setId(pedidoId);
-        pedido.setStatus("CANCELADO");
+        pedido.setStatus(StatusPedido.CANCELADO);
 
         when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
 

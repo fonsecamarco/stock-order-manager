@@ -10,6 +10,7 @@ import com.marco.stockordermanager.exceptions.ResourceNotFoundException;
 import com.marco.stockordermanager.model.ItemPedido;
 import com.marco.stockordermanager.model.Pedido;
 import com.marco.stockordermanager.model.Produto;
+import com.marco.stockordermanager.model.StatusPedido;
 import com.marco.stockordermanager.repository.PedidoRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,7 +46,7 @@ public class PedidoService {
     private PedidoResponseDTO criarPedidoEmTransacao(PedidoRequestDTO dto) {
         Pedido pedido = new Pedido();
         pedido.setDataCriacao(LocalDateTime.now());
-        pedido.setStatus("CRIADO");
+        pedido.setStatus(StatusPedido.CRIADO);
 
         if (pedido.getItens() == null) {
             pedido.setItens(new ArrayList<>());
@@ -101,7 +102,7 @@ public class PedidoService {
     public void cancelarPedido(Long id) {
         Pedido pedido = buscarPorId(id);
 
-        if ("CANCELADO".equalsIgnoreCase(pedido.getStatus())) {
+        if (pedido.getStatus() == StatusPedido.CANCELADO) {
             throw new RegraDeNegocioException("Este pedido já está cancelado.");
         }
 
@@ -110,7 +111,7 @@ public class PedidoService {
             produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + item.getQuantidade());
         }
 
-        pedido.setStatus("CANCELADO");
+        pedido.setStatus(StatusPedido.CANCELADO);
         pedidoRepository.save(pedido);
     }
 
@@ -129,7 +130,7 @@ public class PedidoService {
                 pedido.getId(),
                 pedido.getDataCriacao(),
                 pedido.getValorTotal(),
-                pedido.getStatus(),
+                pedido.getStatus().name(),
                 itensDTO
         );
     }
