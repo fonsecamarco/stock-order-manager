@@ -265,8 +265,9 @@ As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler
 
 | Código | Situação |
 | :---: | --- |
-| `400 Bad Request` | Violações de Bean Validation e regras de negócio |
-| `404 Not Found` | Recurso não encontrado |
+| `400 Bad Request` | Violações de Bean Validation, regras de negócio e corpo JSON ausente/malformado |
+| `404 Not Found` | Recurso ou rota inexistente |
+| `409 Conflict` | Violação de integridade do banco (ex.: nome de produto duplicado) |
 | `429 Too Many Requests` | Limite de requisições excedido (rate limiting) |
 | `500 Internal Server Error` | Erros inesperados |
 
