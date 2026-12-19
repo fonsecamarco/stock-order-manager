@@ -2,7 +2,7 @@
 
 **[Demo pública no Swagger](https://stock-api-production-663783e1.up.railway.app/swagger-ui.html)** · Somente consultas a produtos e pedidos fictícios.
 
-API REST em Java 21 e Spring Boot para gerenciar catálogo, estoque e pedidos com PostgreSQL. Ao criar um pedido, a API baixa o estoque e registra o preço unitário da venda. Ao cancelar, devolve os itens ao estoque.
+API REST em Java 21 e Spring Boot para gerenciar catálogo, estoque e pedidos com PostgreSQL.
 
 Na demo, execute `GET /produtos` para ver o catálogo e `GET /pedidos` para explorar um pedido criado e outro cancelado.
 
@@ -37,6 +37,18 @@ Com JDK 21, suba apenas o banco com `docker compose up -d postgres` e rode `./mv
 A conexão padrão usa `localhost:5432/stock_db`. Configure `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` para usar outra conexão.
 
 </details>
+
+## Principais endpoints
+
+| Endpoint | Regra de negócio |
+| --- | --- |
+| `GET /produtos`, `GET /produtos/{id}` | Listam produtos ou consultam um produto com seu preço e saldo em estoque. |
+| `POST /produtos`, `PUT /produtos/{id}` | Cadastram ou atualizam um produto com nome único, preço positivo de até duas casas decimais e estoque a partir de zero. |
+| `PUT /produtos/{id}/baixa-estoque` | Exige o parâmetro `quantidade` maior que zero e saldo suficiente. |
+| `PUT /produtos/{id}/repor-estoque` | Exige o parâmetro `quantidade` maior que zero e limita o saldo a 2.147.483.647 unidades. |
+| `GET /pedidos`, `GET /pedidos/{id}` | Listam pedidos ou consultam um pedido com status, itens e valor total. |
+| `POST /pedidos` | Exige pelo menos um item, com quantidade positiva e estoque suficiente. Baixa o estoque e registra o preço unitário da venda na mesma transação. |
+| `PUT /pedidos/{id}/cancelar` | Devolve os itens ao estoque e altera o status para `CANCELADO`. Um pedido só pode ser cancelado uma vez. |
 
 ## Concorrência no estoque
 
