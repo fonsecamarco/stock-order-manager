@@ -1,7 +1,7 @@
 # AGENTS.md — Guia de trabalho do repositório
 
 - **Projeto** — Stock Order Manager, API de portfólio para catálogo, estoque e pedidos.
-- **Stack** — Java 21, Spring Boot 3.4.x, Spring Data JPA, Bean Validation e Lombok. PostgreSQL na execução da aplicação e nos testes de integração via Testcontainers.
+- **Stack** — Java 21, Spring Boot 3.4.x, Spring Data JPA, Bean Validation, Lombok, PostgreSQL, Flyway e springdoc-openapi.
 - **Pacote base** — `com.marco.stockordermanager`.
 
 ## 1. Perfil do desenvolvedor
@@ -29,6 +29,8 @@ O fluxo de chamadas é `Controller → Service → Repository`. Os DTOs definem 
 - Use exceções de domínio e o `GlobalExceptionHandler` para padronizar respostas de erro.
 - Use injeção por construtor. Prefira `@RequiredArgsConstructor` onde seguir o padrão existente.
 - Delimite com `@Transactional` as operações de negócio que precisam ser atômicas. Em mudanças de estoque, considere o efeito de falhas, repetições e requisições concorrentes.
+- Mantenha a aquisição das travas de produtos em ordem de ID nas operações que mexem no estoque de vários itens.
+- Use migrações versionadas em `src/main/resources/db/migration` para alterações de esquema. O Flyway aplica as migrações e o Hibernate valida o esquema.
 - Preserve rotas, verbos HTTP, formato das respostas e códigos de status existentes. Quando a tarefa autorizar uma correção de contrato, cubra o comportamento esperado com testes e atualize a documentação afetada.
 
 ## 5. Escopo e estilo
@@ -40,10 +42,14 @@ O fluxo de chamadas é `Controller → Service → Repository`. Os DTOs definem 
 
 - Durante a implementação, execute os testes relevantes. Ao concluir mudanças de código ou build, rode `sh ./mvnw -B verify` no Linux ou macOS, ou `.\mvnw.cmd -B verify` no PowerShell. O ciclo compila, roda os testes e empacota a aplicação.
 - Para alterações exclusivamente textuais, revise o diff e confira os links e comandos afetados.
+- O perfil `test` usa H2 nos testes de contexto e do fluxo de pedidos. A concorrência e a demo são verificadas com PostgreSQL via Testcontainers e exigem Docker em execução.
+- O JaCoCo gera o relatório local em `target/site/jacoco/index.html`. O CI disponibiliza o artefato `jacoco-coverage` e calcula o badge de cobertura de linhas a partir do relatório em pushes para `main`.
 
 ## 7. README
 
 Atualize o README junto com a mudança quando ela afetar o contrato da API, a execução, os comandos de teste, a arquitetura descrita ou uma regra de negócio documentada. Mudanças internas que preservam essas informações podem ser explicadas no commit.
+
+Mantenha a demo pública em modo de consulta pelo perfil `demo`, com dados fictícios. Use `.env.example` como referência para as credenciais locais do Docker Compose e mantenha o `.env` fora do Git.
 
 ## 8. Commits atômicos
 
