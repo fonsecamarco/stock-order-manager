@@ -6,7 +6,7 @@ COPY .mvn/ .mvn/
 COPY --chmod=755 mvnw ./
 COPY pom.xml ./
 COPY src/main/ src/main/
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -DskipTests package
+RUN ./mvnw -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre-noble
 WORKDIR /app

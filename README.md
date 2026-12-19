@@ -1,5 +1,7 @@
 # Stock Order Manager 📦
 
+**[Demo pública no Swagger](https://stock-api-production-663783e1.up.railway.app/swagger-ui.html)** · Consulte produtos e pedidos fictícios.
+
 Sistema backend para **gerenciamento de estoque, catálogo de produtos e processamento de pedidos**, desenvolvido com uma arquitetura em camadas, seguindo boas práticas corporativas de desenvolvimento em **Spring Boot**.
 
 [![CI](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml)
@@ -161,6 +163,8 @@ Com a aplicação em execução, a documentação da API fica disponível em:
 - **OpenAPI JSON:** http://localhost:8080/v3/api-docs
 
 O springdoc gera a documentação automaticamente a partir dos controllers e DTOs.
+
+Para publicar a demonstração, use um banco PostgreSQL dedicado e vazio e configure `SPRING_PROFILES_ACTIVE=demo`. O perfil cria três produtos e dois pedidos fictícios na inicialização. O Swagger permite executar consultas, e a API recusa operações de escrita nesse perfil.
 
 ---
 
