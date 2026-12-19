@@ -16,9 +16,18 @@ Com Docker e Docker Compose em execução, rode na raiz do repositório.
 docker compose up --build
 ```
 
-O Compose sobe o PostgreSQL 15 e inicia a API quando o banco aceita conexões. [Swagger local](http://localhost:8080/swagger-ui.html) · [OpenAPI JSON](http://localhost:8080/v3/api-docs)
+O Compose sobe o PostgreSQL 15 e inicia a API quando o banco aceita conexões. O Flyway aplica as [migrações versionadas](src/main/resources/db/migration), e o Hibernate valida o esquema. [Swagger local](http://localhost:8080/swagger-ui.html) · [OpenAPI JSON](http://localhost:8080/v3/api-docs)
 
 Para encerrar, pressione Ctrl+C e rode `docker compose down`. Os dados ficam no volume `postgres_data`.
+
+<details>
+<summary>Adotar o Flyway em um banco já existente</summary>
+
+Para reaproveitar um banco criado pelo Hibernate, confirme que o esquema corresponde à [migração inicial V1](src/main/resources/db/migration/V1__initial_schema.sql). Defina `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` no ambiente da API na primeira inicialização. Em Bash com Compose, use `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true docker compose up --build`. No PowerShell, defina `$env:SPRING_FLYWAY_BASELINE_ON_MIGRATE = 'true'` antes de rodar o Compose.
+
+O Flyway registra a versão 1 e preserva os dados existentes. Depois que o registro for criado, remova a variável e volte ao comando habitual. Bancos vazios aplicam a V1 automaticamente.
+
+</details>
 
 <details>
 <summary>Executar a API pelo Maven</summary>
@@ -40,7 +49,7 @@ Os testes usam PostgreSQL 15 via Testcontainers para verificar o resultado quand
 
 ## Testes e cobertura
 
-Com JDK 21 e Docker em execução, rode a suíte unitária e de integração.
+Com JDK 21 e Docker em execução, rode a suíte unitária e de integração. Os testes com PostgreSQL aplicam as mesmas migrações da aplicação, incluindo a inicialização da demo.
 
 ```bash
 ./mvnw -B verify

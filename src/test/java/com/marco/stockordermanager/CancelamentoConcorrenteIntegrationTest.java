@@ -29,7 +29,6 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 @SpringBootTest(properties = {
-        "spring.jpa.hibernate.ddl-auto=create",
         "spring.jpa.show-sql=false",
         "spring.datasource.hikari.connection-init-sql=SET statement_timeout = '15s'"
 })
