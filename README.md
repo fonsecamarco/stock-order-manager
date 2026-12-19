@@ -42,10 +42,11 @@ A conexão padrão usa `localhost:5432/stock_db`. Configure `DB_URL`, `DB_USERNA
 
 O cancelamento trava o pedido antes de consultar seu status. Em seguida, trava os produtos em ordem de ID e usa o saldo lido sob a trava para aplicar cada estorno. Se um estorno ultrapassar o limite de estoque, a transação reverte toda a operação.
 
-Os testes usam PostgreSQL 15 via Testcontainers para verificar o resultado quando duas transações disputam as travas. [CancelamentoConcorrenteIntegrationTest](src/test/java/com/marco/stockordermanager/CancelamentoConcorrenteIntegrationTest.java)
+Os testes usam PostgreSQL 15 via Testcontainers para verificar o resultado quando duas transações disputam as travas. [PedidoConcorrenteIntegrationTest](src/test/java/com/marco/stockordermanager/PedidoConcorrenteIntegrationTest.java)
 
-- Para o **mesmo pedido**, uma requisição retorna `200` e a outra retorna `400`. O estoque é estornado uma vez.
-- Para **pedidos diferentes com o mesmo produto**, ambas retornam `200` e o estoque recebe os dois estornos.
+- Na **compra da última unidade**, uma requisição retorna `201` e a outra retorna `400`. Um único pedido é gravado e o estoque fica em zero.
+- Ao **cancelar o mesmo pedido**, uma requisição retorna `200` e a outra retorna `400`. O estoque é estornado uma vez.
+- Ao **cancelar pedidos diferentes com o mesmo produto**, ambas retornam `200` e o estoque recebe os dois estornos.
 
 ## Testes e cobertura
 
