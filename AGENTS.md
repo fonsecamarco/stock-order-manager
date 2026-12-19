@@ -1,7 +1,7 @@
 # AGENTS.md — Guia de trabalho do repositório
 
 - **Projeto** — Stock Order Manager, API de portfólio para catálogo, estoque e pedidos.
-- **Stack** — Java 21, Spring Boot 3.4.x, Spring Data JPA, Bean Validation e Lombok. H2 nos testes e PostgreSQL na execução da aplicação.
+- **Stack** — Java 21, Spring Boot 3.4.x, Spring Data JPA, Bean Validation e Lombok. PostgreSQL na execução da aplicação e nos testes de integração via Testcontainers.
 - **Pacote base** — `com.marco.stockordermanager`.
 
 ## 1. Perfil do desenvolvedor
