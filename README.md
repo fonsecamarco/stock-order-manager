@@ -6,6 +6,13 @@ API REST em Java 21 e Spring Boot para gerenciar catálogo, estoque e pedidos co
 
 Na demo, execute `GET /produtos` para ver o catálogo e `GET /pedidos` para explorar um pedido criado e outro cancelado.
 
+<details>
+<summary>Ver captura do Swagger da demo</summary>
+
+![Swagger da demo com os endpoints de produtos, estoque e pedidos](docs/swagger-demo.png)
+
+</details>
+
 [![CI](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml)
 
 ## Execute com um comando
