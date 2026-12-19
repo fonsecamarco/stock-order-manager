@@ -140,7 +140,7 @@ class PedidoServiceTest {
         pedido.setStatus(StatusPedido.CRIADO);
         pedido.setItens(new ArrayList<>(List.of(item)));
 
-        when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(pedidoId)).thenReturn(Optional.of(pedido));
         when(produtoService.findByIdForUpdate(produto.getId())).thenReturn(produto);
 
         pedidoService.cancelarPedido(pedidoId);
@@ -159,7 +159,7 @@ class PedidoServiceTest {
         pedido.setId(pedidoId);
         pedido.setStatus(StatusPedido.CANCELADO);
 
-        when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByIdForUpdate(pedidoId)).thenReturn(Optional.of(pedido));
 
         RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () -> {
             pedidoService.cancelarPedido(pedidoId);

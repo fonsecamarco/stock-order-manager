@@ -78,7 +78,8 @@ public class PedidoService {
 
     @Transactional
     public void cancelarPedido(Long id) {
-        Pedido pedido = buscarEntidade(id);
+        Pedido pedido = pedidoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException(id));
 
         if (pedido.getStatus() == StatusPedido.CANCELADO) {
             throw new RegraDeNegocioException("Este pedido já está cancelado.");

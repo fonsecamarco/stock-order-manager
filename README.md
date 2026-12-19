@@ -42,7 +42,7 @@ A aplicação expõe uma API REST para administrar produtos (catálogo e control
 | **Concorrência** | Lock pessimista do JPA (`@Lock(PESSIMISTIC_WRITE)` / `SELECT ... FOR UPDATE`) |
 | **Validação** | `@Valid`, `@NotNull`, `@NotBlank`, `@Positive`, `@Min` |
 | **Containerização** | Docker & Docker Compose |
-| **Testes** | JUnit 5 e Mockito (isolamento completo); contexto com H2 em memória (profile `test`) |
+| **Testes** | JUnit 5, Mockito, H2 em memória e PostgreSQL 15 via Testcontainers |
 | **Integridade de Dados** | `@Transactional`, enum de status, `unique` no nome do produto, histórico de preço unitário |
 | **Tratamento de Exceções** | `@RestControllerAdvice` com respostas padronizadas (`StandardError`) |
 
@@ -145,14 +145,18 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 
 ## 🧪 Testes
 
+A suíte completa precisa do Docker em execução. O Testcontainers provisiona o PostgreSQL 15 para os testes de concorrência.
+
 ```bash
-./mvnw test
+sh ./mvnw test
 ```
 
+No PowerShell, use `.\mvnw.cmd test`.
+
 - **Testes unitários:** `ProdutoServiceTest` e `PedidoServiceTest` usam JUnit 5 + Mockito, sem dependência de banco.
-- **Teste de integração:** `PedidoFlowIntegrationTest` sobe a aplicação com `MockMvc` + H2 e cobre o fluxo pedido→estoque→cancelamento, as validações (`400`/`404`), nome duplicado e o endpoint OpenAPI.
+- **Fluxo da API:** `PedidoFlowIntegrationTest` usa `MockMvc` e H2 para cobrir o fluxo pedido→estoque→cancelamento, as validações (`400`/`404`), nome duplicado e o endpoint OpenAPI.
+- **Concorrência:** `CancelamentoConcorrenteIntegrationTest` usa `MockMvc` e PostgreSQL para testar duas requisições simultâneas sobre o mesmo pedido e sobre pedidos distintos que compartilham um produto.
 - **Teste de contexto:** `StockOrderManagerApplicationTests` sobe o contexto com o profile `test` e **H2 em memória** (`src/test/resources/application-test.properties`), dispensando Docker e PostgreSQL.
-- O profile `test` sobrescreve apenas o datasource; a configuração de produção continua no `application.properties`.
 
 ---
 
@@ -188,7 +192,7 @@ O springdoc gera a documentação automaticamente a partir dos controllers e DTO
 | `POST` | `/pedidos` | corpo JSON | `201 Created` | Cria um pedido com abate automático de estoque |
 | `GET` | `/pedidos` | — | `200 OK` | Lista todos os pedidos |
 | `GET` | `/pedidos/{id}` | `id` (path) | `200 OK` | Busca um pedido pelo ID |
-| `PUT` | `/pedidos/{id}/cancelar` | `id` (path) | `200 OK` | Cancela um pedido e estorna os itens ao estoque |
+| `PUT` | `/pedidos/{id}/cancelar` | `id` (path) | `200 OK` | Cancela um pedido e estorna os itens. Retorna `400` se já estiver cancelado. |
 
 ---
 
@@ -214,18 +218,18 @@ O springdoc gera a documentação automaticamente a partir dos controllers e DTO
 
 ## 🔒 Concorrência e Integridade de Estoque
 
-Para evitar **overselling** (duas requisições comprando a mesma última unidade), a criação e o cancelamento de pedidos leem o produto com **lock pessimista** no banco antes de alterar o estoque.
+Na criação do pedido, o serviço trava a linha de cada produto antes de consultar e baixar o saldo. No cancelamento, trava primeiro a linha do pedido e depois confere o status. Se o pedido já estiver cancelado, a API retorna `400` e o estoque permanece com um único estorno.
+
+Para pedidos distintos que compartilham um produto, o saldo é carregado na consulta que trava o produto. O relacionamento entre item e produto tem carregamento sob demanda, permitindo ordenar os itens por ID antes de consultar o saldo.
 
 | Item | Estratégia |
 | --- | --- |
-| Anotação | `@Lock(LockModeType.PESSIMISTIC_WRITE)` em `ProdutoRepository.findByIdForUpdate` |
-| SQL gerado | `SELECT ... FOR UPDATE` (trava a linha até o fim da transação) |
-| Ordem de aquisição | Itens ordenados por `produtoId` antes de travar (evita deadlock entre pedidos) |
-| Escopo | Dentro do `@Transactional` do serviço; a trava é liberada no commit/rollback |
+| Anotação | `@Lock(LockModeType.PESSIMISTIC_WRITE)` em `PedidoRepository.findByIdForUpdate` e `ProdutoRepository.findByIdForUpdate` |
+| Ordem de aquisição | No cancelamento, o pedido vem primeiro. As travas dos produtos são adquiridas em ordem crescente de ID. |
+| Escopo | Dentro do `@Transactional` do serviço. O commit ou rollback libera as travas. |
 | Escritas de estoque | `darBaixaEstoque`, `reporEstoque` e `update` também usam a leitura travada |
 
-- `ProdutoService.findByIdForUpdate` é o único caminho que adquire a trava; leituras comuns usam `findById` (sem lock).
-- Concorrência controlada pelo próprio banco, sem infraestrutura extra — suficiente para uma única instância de banco.
+Consultas comuns por ID continuam usando `findById`, sem solicitar trava de escrita.
 
 ---
 
