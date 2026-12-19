@@ -14,6 +14,7 @@ Na demo, execute `GET /produtos` para ver o catálogo e `GET /pedidos` para expl
 </details>
 
 [![CI](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml)
+[![Cobertura de linhas JaCoCo](https://raw.githubusercontent.com/fonsecamarco/stock-order-manager/refs/heads/codex/coverage-badge/coverage.svg)](#testes-e-cobertura)
 
 ## Execute com um comando
 
