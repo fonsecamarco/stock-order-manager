@@ -192,7 +192,7 @@ O springdoc gera a documentação automaticamente a partir dos controllers e DTO
 | `POST` | `/pedidos` | corpo JSON | `201 Created` | Cria um pedido com abate automático de estoque |
 | `GET` | `/pedidos` | — | `200 OK` | Lista todos os pedidos |
 | `GET` | `/pedidos/{id}` | `id` (path) | `200 OK` | Busca um pedido pelo ID |
-| `PUT` | `/pedidos/{id}/cancelar` | `id` (path) | `200 OK` | Cancela um pedido e estorna os itens. Retorna `400` se já estiver cancelado. |
+| `PUT` | `/pedidos/{id}/cancelar` | `id` (path) | `200 OK` | Cancela um pedido e estorna os itens. Retorna `400` se já estiver cancelado ou se um estorno ultrapassar o limite de estoque. |
 
 ---
 
@@ -202,17 +202,17 @@ O springdoc gera a documentação automaticamente a partir dos controllers e DTO
 
 - [x] **Listagem de Produtos** — retorna todo o catálogo cadastrado.
 - [x] **Busca por ID** — retorna dados detalhados ou `404 Not Found`.
-- [x] **Cadastro de Produto** — valida campos obrigatórios e impede nomes duplicados (`400 Bad Request`; `409 Conflict` em corrida).
-- [x] **Edição de Produto** — garante que o novo nome não pertença a outro produto.
+- [x] **Cadastro de Produto** — exige preço positivo com até 36 dígitos inteiros e duas casas decimais. Valida os campos obrigatórios e impede nomes duplicados (`400 Bad Request` ou `409 Conflict` em corrida).
+- [x] **Edição de Produto** — aplica a mesma validação de preço do cadastro e garante que o novo nome não pertença a outro produto.
 - [x] **Remoção de Produto** — exclui o produto do banco.
 - [x] **Baixa Manual de Estoque** — subtrai quantidade do saldo, exigindo valor maior que zero e validando o limite.
-- [x] **Reposição de Estoque** — adiciona quantidade, exigindo valor maior que zero (`400 Bad Request`).
+- [x] **Reposição de Estoque** — exige quantidade positiva e aceita saldo de até 2.147.483.647 unidades por produto. Se a soma ultrapassar o limite, retorna `400 Bad Request` e preserva o saldo.
 
 ### 🛒 Módulo de Pedidos
 
 - [x] **Criação de Pedido** — valida o saldo em estoque de cada item, deduz do estoque sob **lock pessimista do banco** (evita venda concorrente do mesmo item), grava o preço unitário do momento e calcula o valor total.
 - [x] **Listagem e Consulta por ID** — retorna o histórico de pedidos e seus itens associados.
-- [x] **Cancelamento de Pedido** — atualiza o status para `CANCELADO`, devolve os itens ao estoque e impede cancelamentos duplicados.
+- [x] **Cancelamento de Pedido** — atualiza o status para `CANCELADO`, devolve os itens ao estoque e impede cancelamentos duplicados. Se algum estorno ultrapassar o limite de estoque, a transação é revertida e o pedido permanece `CRIADO`.
 
 ---
 

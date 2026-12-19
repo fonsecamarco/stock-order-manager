@@ -90,10 +90,20 @@ public class ProdutoService {
     public ProdutoResponseDTO reporEstoque(Long id, Integer quantidade) {
         validarQuantidade(quantidade, "reposição");
 
-        Produto produto = findByIdForUpdate(id);
-        produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + quantidade);
-
+        Produto produto = adicionarAoEstoque(id, quantidade);
         return ProdutoResponseDTO.fromEntity(produtoRepository.save(produto));
+    }
+
+    Produto adicionarAoEstoque(Long id, int quantidade) {
+        Produto produto = findByIdForUpdate(id);
+        long novoEstoque = (long) produto.getQuantidadeEstoque() + quantidade;
+        if (novoEstoque > Integer.MAX_VALUE) {
+            throw new RegraDeNegocioException(
+                    "O estoque excederia o limite de " + Integer.MAX_VALUE + " unidades.");
+        }
+
+        produto.setQuantidadeEstoque((int) novoEstoque);
+        return produto;
     }
 
     private Produto buscarEntidade(Long id) {

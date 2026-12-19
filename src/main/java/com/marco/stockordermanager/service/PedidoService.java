@@ -90,8 +90,7 @@ public class PedidoService {
                 .toList();
 
         for (ItemPedido item : itens) {
-            Produto produto = produtoService.findByIdForUpdate(item.getProduto().getId());
-            produto.setQuantidadeEstoque(produto.getQuantidadeEstoque() + item.getQuantidade());
+            produtoService.adicionarAoEstoque(item.getProduto().getId(), item.getQuantidade());
         }
 
         pedido.setStatus(StatusPedido.CANCELADO);

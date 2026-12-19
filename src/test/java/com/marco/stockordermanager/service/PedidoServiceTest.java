@@ -123,13 +123,12 @@ class PedidoServiceTest {
     }
 
     @Test
-    @DisplayName("Deve cancelar pedido com sucesso e devoler os produtos ao estoque")
+    @DisplayName("Deve cancelar pedido com sucesso e devolver os produtos ao estoque")
     void cancelarPedidoComSucesso() {
         Long pedidoId = 1L;
 
         Produto produto = new Produto();
         produto.setId(10L);
-        produto.setQuantidadeEstoque(5);
 
         ItemPedido item = new ItemPedido();
         item.setProduto(produto);
@@ -141,12 +140,11 @@ class PedidoServiceTest {
         pedido.setItens(new ArrayList<>(List.of(item)));
 
         when(pedidoRepository.findByIdForUpdate(pedidoId)).thenReturn(Optional.of(pedido));
-        when(produtoService.findByIdForUpdate(produto.getId())).thenReturn(produto);
 
         pedidoService.cancelarPedido(pedidoId);
 
         assertEquals(StatusPedido.CANCELADO, pedido.getStatus());
-        assertEquals(8, produto.getQuantidadeEstoque()); // Devolveu 3 itens ao estoque (5 + 3 = 8)
+        verify(produtoService).adicionarAoEstoque(produto.getId(), 3);
         verify(pedidoRepository, times(1)).save(pedido);
     }
 

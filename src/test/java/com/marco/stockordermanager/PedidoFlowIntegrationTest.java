@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -128,6 +129,94 @@ class PedidoFlowIntegrationTest {
                         .param("quantidade", "-3"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("Deve rejeitar preço com três casas decimais no cadastro")
+    void cadastroComPrecoDeTresCasasRetorna400() throws Exception {
+        ResultActions resposta = mockMvc.perform(post("/produtos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nome":"Produto fracionado","preco":0.001,"quantidadeEstoque":1}
+                        """));
+
+        verificarErroDeValidacao(resposta, "/produtos",
+                "preco: O preço deve ter até 36 dígitos inteiros e 2 casas decimais.");
+    }
+
+    @Test
+    @DisplayName("Deve rejeitar preço com três casas decimais na atualização")
+    void atualizacaoComPrecoDeTresCasasRetorna400() throws Exception {
+        Long produtoId = criarProduto("Produto com centavos", "12.34", 5);
+        String rota = "/produtos/" + produtoId;
+
+        ResultActions resposta = mockMvc.perform(put(rota)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nome":"Produto com centavos","preco":12.345,"quantidadeEstoque":5}
+                        """));
+
+        verificarErroDeValidacao(resposta, rota,
+                "preco: O preço deve ter até 36 dígitos inteiros e 2 casas decimais.");
+        mockMvc.perform(get(rota))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.preco").value(12.34));
+    }
+
+    @Test
+    @DisplayName("Deve aceitar reposição até o limite inteiro e rejeitar uma unidade acima")
+    void reposicaoRespeitaLimiteDoEstoque() throws Exception {
+        Long produtoId = criarProduto("Produto no limite", "1.00", Integer.MAX_VALUE - 1);
+        String rota = "/produtos/" + produtoId + "/repor-estoque";
+
+        mockMvc.perform(put(rota).param("quantidade", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(Integer.MAX_VALUE));
+
+        mockMvc.perform(put(rota).param("quantidade", "1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("O estoque excederia o limite de 2147483647 unidades."));
+
+        mockMvc.perform(get("/produtos/{id}", produtoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(Integer.MAX_VALUE));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("Deve reverter todos os estornos se um item ultrapassar o limite de estoque")
+    void cancelamentoComEstouroReverteEstornos() throws Exception {
+        Long primeiroProduto = criarProduto("Primeiro item do estorno", "1.00", 10);
+        Long segundoProduto = criarProduto("Item do estorno no limite", "1.00", Integer.MAX_VALUE);
+
+        String pedidoResposta = mockMvc.perform(post("/pedidos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"itens":[{"produtoId":%d,"quantidade":1},{"produtoId":%d,"quantidade":1}]}
+                                """.formatted(primeiroProduto, segundoProduto)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long pedidoId = objectMapper.readTree(pedidoResposta).get("id").asLong();
+
+        mockMvc.perform(put("/produtos/{id}/repor-estoque", segundoProduto).param("quantidade", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(Integer.MAX_VALUE));
+
+        mockMvc.perform(put("/pedidos/{id}/cancelar", pedidoId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("O estoque excederia o limite de 2147483647 unidades."));
+
+        mockMvc.perform(get("/pedidos/{id}", pedidoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CRIADO"));
+        mockMvc.perform(get("/produtos/{id}", primeiroProduto))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(9));
+        mockMvc.perform(get("/produtos/{id}", segundoProduto))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(Integer.MAX_VALUE));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.marco.stockordermanager.dto;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,6 +15,7 @@ public record ProdutoRequestDTO(
 
         @NotNull(message = "O preço é obrigatório.")
         @Positive(message = "O preço deve ser maior que zero.")
+        @Digits(integer = 36, fraction = 2, message = "O preço deve ter até 36 dígitos inteiros e 2 casas decimais.")
         BigDecimal preco,
 
         @NotNull(message = "A quantidade em estoque é obrigatória.")
