@@ -2,6 +2,7 @@
 
 Sistema backend para **gerenciamento de estoque, catálogo de produtos e processamento de pedidos**, desenvolvido com uma arquitetura em camadas, seguindo boas práticas corporativas de desenvolvimento em **Spring Boot**.
 
+[![CI](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml)
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -147,11 +148,13 @@ O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
 
 A suíte completa precisa do Docker em execução. O Testcontainers provisiona o PostgreSQL 15 para os testes de concorrência.
 
+O [workflow de CI](.github/workflows/ci.yml) executa a mesma verificação com Java 21 em pushes para `main` e em pull requests. O Docker do runner Ubuntu é usado pelo Testcontainers.
+
 ```bash
-sh ./mvnw test
+./mvnw -B verify
 ```
 
-No PowerShell, use `.\mvnw.cmd test`.
+No PowerShell, use `.\mvnw.cmd -B verify`.
 
 - **Testes unitários:** `ProdutoServiceTest` e `PedidoServiceTest` usam JUnit 5 + Mockito, sem dependência de banco.
 - **Fluxo da API:** `PedidoFlowIntegrationTest` usa `MockMvc` e H2 para cobrir o fluxo pedido→estoque→cancelamento, as validações (`400`/`404`), nome duplicado e o endpoint OpenAPI.
