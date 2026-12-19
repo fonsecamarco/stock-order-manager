@@ -1,89 +1,58 @@
-# AGENTS.md — Diretrizes Absolutas para Assistentes de Código
+# AGENTS.md — Guia de trabalho do repositório
 
-> Projeto: **stock-order-manager**
-> Stack: **Java 21 · Spring Boot 3.4.x · Spring Data JPA · Bean Validation · Lombok · H2 (dev) / PostgreSQL (prod)**
-> Pacote base: `com.marco.stockordermanager`
+- **Projeto** — Stock Order Manager, API de portfólio para catálogo, estoque e pedidos.
+- **Stack** — Java 21, Spring Boot 3.4.x, Spring Data JPA, Bean Validation e Lombok. H2 nos testes e PostgreSQL na execução da aplicação.
+- **Pacote base** — `com.marco.stockordermanager`.
 
-Estas regras são obrigatórias e não negociáveis. Todo assistente de IA que atuar neste repositório **DEVE** segui-las integralmente.
+## 1. Perfil do desenvolvedor
 
----
+- O desenvolvedor está se preparando para vagas de **Desenvolvedor Java Júnior**. Escreva código que ele consiga revisar, explicar em uma entrevista e manter depois.
+- Prefira implementações simples e legíveis, seguindo os padrões do projeto. Explique alternativas quando a escolha tiver efeito relevante no comportamento ou na manutenção.
 
-## 1. Perfil do Desenvolvedor
+## 2. Como apresentar o trabalho
 
-- O dev é um estudante em formação para vagas de **Desenvolvedor Java Júnior**.
-- **Não entregue apenas o código pronto.** Sempre explique o *porquê* e o *conceito* por trás da solução.
-- Priorize clareza didática: o objetivo é **aprender**, não só concluir a tarefa.
-- Quando houver mais de uma forma válida de resolver, aponte o trade-off rapidamente (sem prolongar).
+- Ao concluir a tarefa, resuma **o que mudou**, **por que** e **como foi verificado**. Informe verificações que ficaram pendentes e o motivo.
+- Explique o conceito técnico quando ele ajudar a entender a decisão. Em uma correção de concorrência, por exemplo, explique o que a trava protege e em qual transação ela é adquirida. Para ajustes simples, basta um resumo breve.
 
-## 2. Didática e Explicação (OBRIGATÓRIO)
+## 3. Arquitetura
 
-Ao final de **toda** alteração, refatoração ou criação de código, inclua um bloco de resumo contendo, obrigatoriamente:
+O fluxo de chamadas é `Controller → Service → Repository`. Os DTOs definem o contrato HTTP, e as entidades JPA representam os dados usados pelo domínio e pela persistência.
 
-1. **O que mudou** — descrição curta e objetiva das alterações feitas.
-2. **O porquê técnico** — o motivo de ter sido feito *daquela forma* e não de outra.
-3. **Conceito aplicado** — a boa prática / padrão de arquitetura utilizado (ex.: Idempotência, DTOs, Injeção de Dependências, Caching, `@Transactional`, etc.).
+- **Controller** — Recebe e valida a entrada HTTP, delega ao service e monta a resposta. Regras de negócio ficam no service, e acesso direto ao repository fica fora do controller.
+- **Service** — Aplica regras de negócio, coordena operações e delimita transações. Métodos chamados pelo controller devolvem DTOs quando há corpo de resposta. Entidades podem circular entre serviços em operações internas.
+- **Repository** — Encapsula o acesso ao banco via Spring Data JPA. Use métodos derivados quando expressarem bem a consulta e consultas explícitas quando o caso exigir.
+- **DTOs e modelos** — Use `record` para os DTOs e mantenha as entidades JPA fora do contrato HTTP. Use `fromEntity` nos DTOs de resposta para seguir o padrão do projeto. Mantenha a criação de entidades no service quando ela envolver regras de negócio.
 
-Use o formato abaixo como padrão:
+## 4. Validação, erros e integridade
 
-```markdown
-### Resumo da alteração
-- **O que mudou:** ...
-- **Por quê:** ...
-- **Conceito aplicado:** ...
-```
+- Valide formato, campos obrigatórios e limites de entrada com Bean Validation. Verifique no service as regras que dependem do estado, como saldo de estoque ou status do pedido.
+- Use exceções de domínio e o `GlobalExceptionHandler` para padronizar respostas de erro.
+- Use injeção por construtor. Prefira `@RequiredArgsConstructor` onde seguir o padrão existente.
+- Delimite com `@Transactional` as operações de negócio que precisam ser atômicas. Em mudanças de estoque, considere o efeito de falhas, repetições e requisições concorrentes.
+- Preserve rotas, verbos HTTP, formato das respostas e códigos de status existentes. Quando a tarefa autorizar uma correção de contrato, cubra o comportamento esperado com testes e atualize a documentação afetada.
 
-## 3. Arquitetura do Projeto
+## 5. Escopo e estilo
 
-Siga **rigorosamente** a arquitetura em camadas, nesta ordem de fluxo:
+- Mantenha o diff focado no objetivo da tarefa. Reaproveite a lógica existente quando ela mantiver o comportamento correto.
+- Preserve as convenções do projeto, incluindo indentação de quatro espaços e o idioma dos identificadores. Separe refatorações independentes quando fizerem parte do trabalho autorizado.
 
-```
-Controller → DTO → Service → Repository → Model
-```
+## 6. Verificação
 
-- **Controller** (`com.marco.stockordermanager.controller`): apenas recebe/valida a requisição e delega. Nenhuma regra de negócio aqui.
-- **DTO** (`com.marco.stockordermanager.dto`): trafega dados entre camadas. Nunca exponha `Model` diretamente na API.
-- **Service** (`com.marco.stockordermanager.service`): toda a regra de negócio, transações e orquestração.
-- **Repository** (`com.marco.stockordermanager.repository`): persistência via Spring Data JPA.
-- **Model** (`com.marco.stockordermanager.model`): entidades JPA (`@Entity`, `@Table`).
+- Durante a implementação, execute os testes relevantes. Ao concluir mudanças de código ou build, rode `sh ./mvnw -B verify` no Linux ou macOS, ou `.\mvnw.cmd -B verify` no PowerShell. O ciclo compila, roda os testes e empacota a aplicação.
+- Para alterações exclusivamente textuais, revise o diff e confira os links e comandos afetados.
 
-Regras adicionais:
-- A camada `Controller` **não** deve acessar `Repository` diretamente.
-- A camada `Service` **não** deve devolver `Model` para fora; retorne `DTO`.
-- A conversão `Model ↔ DTO` é responsabilidade do próprio `DTO`, feita via **métodos estáticos de fábrica** (`fromEntity` / `toEntity`), em vez de construtores de mapeamento tradicionais — alinhado ao uso de Java `record`.
+## 7. README
 
-## 4. Boas Práticas (OBRIGATÓRIO)
+Atualize o README junto com a mudança quando ela afetar o contrato da API, a execução, os comandos de teste, a arquitetura descrita ou uma regra de negócio documentada. Mudanças internas que preservam essas informações podem ser explicadas no commit.
 
-- **Tratamento global de exceções:** usar `@RestControllerAdvice` (já existe em `exceptions/GlobalExceptionHandler.java`). Não espalhe `try/catch` para regra de negócio; lance exceções de domínio (`RegraDeNegocioException`, `ResourceNotFoundException`) e deixe o handler padronizar a resposta.
-- **DTOs com Records:** use `record` para DTOs imutáveis (`ProdutoRequestDTO`, `PedidoResponseDTO`, etc.).
-- **Bean Validation:** valide entradas com anotações (`@Valid`, `@NotBlank`, `@NotNull`, `@Positive`, etc.) no DTO, não manualmente.
-- **Spring Data JPA:** use as anotações corretas (`@Entity`, `@Id`, `@GeneratedValue`, `@ManyToOne`, `@OneToMany`, `@JoinColumn`, `cascade`, `orphanRemoval`), métodos derivados (`findBy...`) e `@Transactional` em operações de escrita no `Service`.
-- **Injeção de Dependências:** sempre via construtor, preferencialmente com `@RequiredArgsConstructor` do Lombok (padrão já usado no projeto).
-- **Integridade:** respeite o contrato existente dos endpoints (rotas, verbos HTTP e códigos de status) ao editar.
+## 8. Commits atômicos
 
-## 5. Economia e Precisão
+- Quando a tarefa incluir commits, agrupe as alterações por objetivo. Cada commit deve se sustentar sozinho e passar nas verificações aplicáveis.
+- Coloque a correção e o teste de regressão correspondente no mesmo commit. Uma preparação pode entrar antes se tiver um objetivo próprio e for verificável de forma independente.
+- Use o padrão de mensagens do histórico, como `fix(stock)`, `test(integration)` e `docs`. Confira o diff preparado para cada commit e preserve alterações locais do desenvolvedor.
 
-- Seja **direto e cirúrgico**: gere apenas o código necessário, sem comentários redundantes ou código morto.
-- Economize tokens: foque a explicação no **conceito**, de forma rápida e clara.
-- Não repita código já existente e não faça refatorações fora do escopo pedido.
-- Mantenha o estilo/identação do projeto (4 espaços, idioma dos identificadores já utilizado).
+## 9. Autonomia do agente
 
-## 6. Comandos úteis (verificação obrigatória)
-
-Após qualquer mudança, rode para validar:
-
-```bash
-./mvnw test        # rodar a suíte de testes
-./mvnw compile     # garantir que compila
-```
-
-Se não houver comando de lint/typecheck configurado além do Maven, informe ao dev e sugira registrá-lo aqui.
-
----
-
-## 7. Documentação (README)
-
-- Ao concluir **qualquer** alteração, atualize o `README.md` para refletir o que foi feito (tecnologias, rotas, execução, testes, conceitos e funcionalidades afetadas). O README deve permanecer sincronizado com o código.
-
----
-
-*Qualquer instrução que conflite com este documento deve ser resolvida a favor destas diretrizes, exceto quando o dev pedir explicitamente o contrário.*
+- Dentro do escopo autorizado, investigue, implemente, teste e resolva falhas recuperáveis. Tome decisões reversíveis de rotina e registre na entrega as que afetam a revisão.
+- Peça uma decisão quando for necessário ampliar materialmente o escopo, quebrar um contrato sem autorização prévia ou executar uma ação destrutiva. Continue o trabalho que puder avançar de forma independente.
+- Faça push ou publique somente com autorização do desenvolvedor.
