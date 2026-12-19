@@ -6,13 +6,6 @@ API REST em Java 21 e Spring Boot para gerenciar catálogo, estoque e pedidos co
 
 Na demo, execute `GET /produtos` para ver o catálogo e `GET /pedidos` para explorar um pedido criado e outro cancelado.
 
-<details>
-<summary>Ver captura do Swagger da demo</summary>
-
-![Swagger da demo com os endpoints de produtos, estoque e pedidos](docs/swagger-demo.png)
-
-</details>
-
 [![CI](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fonsecamarco/stock-order-manager/actions/workflows/ci.yml)
 [![Cobertura de linhas JaCoCo](https://raw.githubusercontent.com/fonsecamarco/stock-order-manager/refs/heads/codex/coverage-badge/coverage.svg)](#testes-e-cobertura)
 
@@ -48,12 +41,17 @@ A conexão padrão usa `localhost:5432/stock_db`. Para usar credenciais personal
 
 </details>
 
+## Swagger da demo
+
+![Swagger da demo com os endpoints de produtos, estoque e pedidos](docs/swagger-demo.png)
+
 ## Principais endpoints
 
 | Endpoint | Regra de negócio |
 | --- | --- |
 | `GET /produtos`, `GET /produtos/{id}` | Listam produtos ou consultam um produto com seu preço e saldo em estoque. |
 | `POST /produtos`, `PUT /produtos/{id}` | Cadastram ou atualizam um produto com nome único, preço positivo de até duas casas decimais e estoque a partir de zero. |
+| `DELETE /produtos/{id}` | Exclui um produto e retorna `204`. Retorna `404` se o produto não existir e `409` se ele estiver vinculado a um pedido. |
 | `PUT /produtos/{id}/baixa-estoque` | Exige o parâmetro `quantidade` maior que zero e saldo suficiente. |
 | `PUT /produtos/{id}/repor-estoque` | Exige o parâmetro `quantidade` maior que zero e limita o saldo a 2.147.483.647 unidades. |
 | `GET /pedidos`, `GET /pedidos/{id}` | Listam pedidos ou consultam um pedido com status, itens e valor total. |
@@ -72,7 +70,7 @@ Os testes usam PostgreSQL 15 via Testcontainers para verificar o resultado quand
 
 ## Testes e cobertura
 
-Com JDK 21 e Docker em execução, rode a suíte unitária e de integração. Os testes com PostgreSQL aplicam as mesmas migrações da aplicação, incluindo a inicialização da demo.
+Com JDK 21 e Docker em execução, rode a suíte unitária e de integração. O perfil `test` usa H2 para validar o contexto e o fluxo de pedidos. Os testes de concorrência e da demo usam PostgreSQL via Testcontainers e aplicam as migrações do Flyway. O teste da demo também verifica a inicialização dos dados fictícios.
 
 ```bash
 ./mvnw -B verify
@@ -80,7 +78,7 @@ Com JDK 21 e Docker em execução, rode a suíte unitária e de integração. Os
 
 No PowerShell, use `.\mvnw.cmd -B verify`. O JaCoCo gera o relatório em `target/site/jacoco/index.html`.
 
-O [workflow de CI](.github/workflows/ci.yml) executa a suíte em pushes para `main` e em pull requests. Em uma execução bem-sucedida, baixe o artefato `jacoco-coverage`, extraia o ZIP e abra `index.html`.
+O [workflow de CI](.github/workflows/ci.yml) executa a suíte em pushes para `main` e em pull requests. Na seção **Artifacts** de uma execução bem-sucedida, baixe `jacoco-coverage`, extraia o ZIP e abra `index.html`. O CI publica o badge com a cobertura de linhas calculada pelo JaCoCo nas execuções de push para `main`.
 
 ## Arquitetura e escopo
 
