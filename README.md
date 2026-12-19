@@ -1,6 +1,6 @@
 # Stock Order Manager 📦
 
-**[Demo pública no Swagger](https://stock-api-production-663783e1.up.railway.app/swagger-ui.html)** · Consulte produtos e pedidos fictícios.
+**[Demo pública no Swagger](https://stock-api-production-663783e1.up.railway.app/swagger-ui.html)** · Somente consultas a produtos e pedidos fictícios.
 
 Sistema backend para **gerenciamento de estoque, catálogo de produtos e processamento de pedidos**, desenvolvido com uma arquitetura em camadas, seguindo boas práticas corporativas de desenvolvimento em **Spring Boot**.
 
@@ -31,6 +31,8 @@ Sistema backend para **gerenciamento de estoque, catálogo de produtos e process
 ## 🔍 Visão Geral
 
 A aplicação expõe uma API REST para administrar produtos (catálogo e controle de estoque) e pedidos (criação, consulta e cancelamento), com regras de negócio aplicadas em uma camada de serviço transacional e validação centralizada de entrada e de exceções.
+
+A autenticação JWT está fora do escopo deste projeto de portfólio.
 
 ---
 
