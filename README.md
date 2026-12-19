@@ -111,36 +111,26 @@ com.marco.stockordermanager
 
 ## 🚀 Como Executar
 
-O banco de dados **PostgreSQL 15** é provisionado via **Docker Compose**.
+Com Docker e Docker Compose em execução, rode o comando abaixo na raiz do repositório. [Instalação do Docker Compose](https://docs.docker.com/compose/install/)
 
-### Pré-requisitos
+```bash
+docker compose up --build
+```
 
-- [Docker / Docker Desktop](https://www.docker.com/) instalado e em execução
-- JDK 21
+O Dockerfile empacota a API com Java 21. O Compose inicia a API quando o PostgreSQL 15 aceita conexões. Abra o [Swagger UI](http://localhost:8080/swagger-ui.html) após a inicialização.
 
-### Passos
+Para encerrar, pressione Ctrl+C e rode `docker compose down`. Os dados ficam no volume `postgres_data`.
 
-1. Suba o container do PostgreSQL na raiz do projeto:
+### Executar a API pelo Maven
 
-   ```bash
-   docker compose up -d
-   ```
+Para executar a API no host com o JDK 21, suba apenas o banco pelo Compose.
 
-2. Inicie a aplicação:
+```bash
+docker compose up -d postgres
+./mvnw spring-boot:run
+```
 
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-
-   A aplicação se conectará automaticamente ao PostgreSQL (`5432`) e criará a estrutura de tabelas via Hibernate JPA.
-
-3. Para encerrar mantendo a persistência dos dados:
-
-   ```bash
-   docker compose down
-   ```
-
-> As credenciais do banco podem ser sobrescritas por variáveis de ambiente: `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
+No PowerShell, use `.\mvnw.cmd spring-boot:run`. A conexão local padrão usa `localhost:5432/stock_db`. Use `DB_URL` para apontar a API no host para outro banco. `DB_USERNAME` e `DB_PASSWORD` configuram as credenciais da API e do Compose. O PostgreSQL aplica as credenciais de inicialização ao criar um volume novo.
 
 ---
 
