@@ -28,6 +28,8 @@ O Compose sobe o PostgreSQL 15 e inicia a API quando o banco aceita conexões. O
 
 Para encerrar, pressione Ctrl+C e rode `docker compose down`. Os dados ficam no volume `postgres_data`.
 
+Para personalizar as credenciais locais, copie [`.env.example`](.env.example) para `.env` e edite as variáveis antes de iniciar o Compose. Se o volume do PostgreSQL já estiver inicializado, use as credenciais que foram configuradas nele.
+
 <details>
 <summary>Adotar o Flyway em um banco já existente</summary>
 
@@ -42,7 +44,7 @@ O Flyway registra a versão 1 e preserva os dados existentes. Depois que o regis
 
 Com JDK 21, suba apenas o banco com `docker compose up -d postgres` e rode `./mvnw spring-boot:run`. No PowerShell, use `.\mvnw.cmd spring-boot:run`.
 
-A conexão padrão usa `localhost:5432/stock_db`. Configure `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` para usar outra conexão.
+A conexão padrão usa `localhost:5432/stock_db`. Para usar credenciais personalizadas, exporte `DB_USERNAME` e `DB_PASSWORD` no terminal antes de iniciar o Maven. Defina `DB_URL` se mudar o endereço do banco. O Compose lê o arquivo `.env` automaticamente.
 
 </details>
 
