@@ -45,7 +45,7 @@ A aplicação expõe uma API REST para administrar produtos (catálogo e control
 | **Concorrência** | Lock pessimista do JPA (`@Lock(PESSIMISTIC_WRITE)` / `SELECT ... FOR UPDATE`) |
 | **Validação** | `@Valid`, `@NotNull`, `@NotBlank`, `@Positive`, `@Min` |
 | **Containerização** | Docker & Docker Compose |
-| **Testes** | JUnit 5, Mockito, H2 em memória e PostgreSQL 15 via Testcontainers |
+| **Testes** | JUnit 5, Mockito, H2 em memória, PostgreSQL 15 via Testcontainers e cobertura com JaCoCo |
 | **Integridade de Dados** | `@Transactional`, enum de status, `unique` no nome do produto, histórico de preço unitário |
 | **Tratamento de Exceções** | `@RestControllerAdvice` com respostas padronizadas (`StandardError`) |
 
@@ -147,6 +147,8 @@ O [workflow de CI](.github/workflows/ci.yml) executa a mesma verificação com J
 ```
 
 No PowerShell, use `.\mvnw.cmd -B verify`.
+
+O JaCoCo gera o relatório da suíte completa durante a fase `verify`. Para consultar a cobertura localmente, abra `target/site/jacoco/index.html`. No GitHub, abra uma execução concluída com sucesso do workflow **CI**, baixe `jacoco-coverage` na seção **Artifacts**, extraia o ZIP e abra o `index.html`.
 
 - **Testes unitários:** `ProdutoServiceTest` e `PedidoServiceTest` usam JUnit 5 + Mockito, sem dependência de banco.
 - **Fluxo da API:** `PedidoFlowIntegrationTest` usa `MockMvc` e H2 para cobrir o fluxo pedido→estoque→cancelamento, as validações (`400`/`404`), nome duplicado e o endpoint OpenAPI.

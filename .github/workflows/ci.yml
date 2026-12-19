@@ -28,3 +28,10 @@ jobs:
 
       - name: Verify build
         run: ./mvnw -B verify
+
+      - name: Upload JaCoCo coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-coverage
+          path: target/site/jacoco/
+          if-no-files-found: error
