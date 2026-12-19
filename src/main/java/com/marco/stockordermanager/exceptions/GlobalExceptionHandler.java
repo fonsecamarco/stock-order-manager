@@ -6,8 +6,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
@@ -33,6 +35,20 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining("; "));
 
         return build(HttpStatus.BAD_REQUEST, "Erro de validação", mensagens, request);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<StandardError> parametroObrigatorio(MissingServletRequestParameterException e,
+                                                              HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "Erro de validação",
+                "O parâmetro '" + e.getParameterName() + "' é obrigatório.", request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<StandardError> parametroInvalido(MethodArgumentTypeMismatchException e,
+                                                           HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "Erro de validação",
+                "O parâmetro '" + e.getName() + "' tem um formato inválido.", request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

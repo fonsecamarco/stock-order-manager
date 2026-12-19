@@ -3,17 +3,21 @@ package com.marco.stockordermanager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -81,6 +85,41 @@ class PedidoFlowIntegrationTest {
     }
 
     @Test
+    @DisplayName("Deve retornar StandardError 400 ao criar pedido com item nulo")
+    void pedidoComItemNuloRetorna400() throws Exception {
+        ResultActions resposta = mockMvc.perform(post("/pedidos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"itens":[null]}
+                        """));
+
+        verificarErroDeValidacao(resposta, "/pedidos", "itens[0]: O item do pedido não pode ser nulo.");
+    }
+
+    @Test
+    @DisplayName("Deve retornar StandardError 400 ao omitir a quantidade da baixa")
+    void baixaSemQuantidadeRetorna400() throws Exception {
+        Long produtoId = criarProduto("Headset", "150.00", 5);
+        String rota = "/produtos/" + produtoId + "/baixa-estoque";
+
+        ResultActions resposta = mockMvc.perform(put(rota));
+
+        verificarErroDeValidacao(resposta, rota, "O parâmetro 'quantidade' é obrigatório.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "1.5", "2147483648"})
+    @DisplayName("Deve retornar StandardError 400 ao informar quantidade que não pode ser convertida")
+    void baixaComQuantidadeInvalidaRetorna400(String quantidade) throws Exception {
+        Long produtoId = criarProduto("Headset", "150.00", 5);
+        String rota = "/produtos/" + produtoId + "/baixa-estoque";
+
+        ResultActions resposta = mockMvc.perform(put(rota).param("quantidade", quantidade));
+
+        verificarErroDeValidacao(resposta, rota, "O parâmetro 'quantidade' tem um formato inválido.");
+    }
+
+    @Test
     @DisplayName("Deve retornar 400 ao dar baixa com quantidade negativa")
     void baixaComQuantidadeNegativaRetorna400() throws Exception {
         Long produtoId = criarProduto("Headset", "150.00", 5);
@@ -135,6 +174,18 @@ class PedidoFlowIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("Stock Order Manager API"));
+    }
+
+    private void verificarErroDeValidacao(ResultActions resposta, String rota, String mensagem) throws Exception {
+        resposta.andExpectAll(
+                status().isBadRequest(),
+                content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON),
+                jsonPath("$.timestamp").isString(),
+                jsonPath("$.status").value(400),
+                jsonPath("$.error").value("Erro de validação"),
+                jsonPath("$.message").value(mensagem),
+                jsonPath("$.path").value(rota)
+        );
     }
 
     private Long criarProduto(String nome, String preco, int quantidade) throws Exception {

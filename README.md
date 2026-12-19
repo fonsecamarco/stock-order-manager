@@ -182,7 +182,7 @@ O springdoc gera a documentação automaticamente a partir dos controllers e DTO
 | `POST` | `/produtos` | corpo JSON | `201 Created` | Cadastra um novo produto |
 | `PUT` | `/produtos/{id}` | `id` (path), corpo JSON | `200 OK` | Atualiza um produto existente |
 | `DELETE` | `/produtos/{id}` | `id` (path) | `204 No Content` | Remove um produto |
-| `PUT` | `/produtos/{id}/baixa-estoque` | `id` (path), `quantidade` (query) | `200 OK` | Dá baixa manual no estoque |
+| `PUT` | `/produtos/{id}/baixa-estoque` | `id` (path), `quantidade` (query, inteiro positivo obrigatório) | `200 OK` | Dá baixa manual no estoque |
 | `PUT` | `/produtos/{id}/repor-estoque` | `id` (path), `quantidade` (query) | `200 OK` | Repõe o estoque de um produto |
 
 ### Módulo de Pedidos — `/pedidos`
@@ -239,7 +239,7 @@ As exceções são capturadas de forma centralizada pelo `GlobalExceptionHandler
 
 | Código | Situação |
 | :---: | --- |
-| `400 Bad Request` | Violações de Bean Validation, regras de negócio e corpo JSON ausente/malformado |
+| `400 Bad Request` | Violações de Bean Validation, incluindo item nulo no pedido, parâmetros obrigatórios ausentes ou com formato inválido, regras de negócio e corpo JSON ausente ou malformado |
 | `404 Not Found` | Recurso ou rota inexistente |
 | `409 Conflict` | Violação de integridade do banco (ex.: nome de produto duplicado) |
 | `500 Internal Server Error` | Erros inesperados |
